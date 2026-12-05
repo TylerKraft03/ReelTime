@@ -1,0 +1,81 @@
+body {
+  background-color: #0b0e14;
+  color: #f5f7fa;
+  font-family: Arial, sans-serif;
+  margin: 0;
+}
+header {
+  background-color: #161b26;
+  padding: 16px;
+  text-align: center;
+}
+h1 {
+  color: #ffc107;
+  margin: 0 0 12px 0;
+}
+nav button {
+  background-color: #161b26;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  color: #f5f7fa;
+  cursor: pointer;
+  margin: 0 4px;
+  padding: 8px 16px;
+}
+nav button:hover {
+  background-color: #ffc107;
+  color: #0b0e14;
+}
+main {
+  margin: 0 auto;
+  max-width: 1000px;
+  padding: 16px;
+}
+#movie-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.movie-card {
+  background-color: #161b26;
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: center;
+}
+.movie-card img {
+  width: 100%;
+}
+.movie-card h3 {
+  font-size: 16px;
+  margin: 8px;
+}
+.movie-card p {
+  color: #9aa4b2;
+  margin: 4px 8px 12px 8px;
+}
+#load-more {
+  background-color: #ffc107;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: block;
+  font-weight: bold;
+  margin: 24px auto;
+  padding: 10px 20px;
+}
+footer {
+  color: #9aa4b2;
+  font-size: 12px;
+  padding: 16px;
+  text-align: center;
+}
+@media (max-width: 768px) {
+  #movie-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  #movie-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
