@@ -4,6 +4,7 @@ const loadMoreBtn = document.getElementById("load-more");
 const message = document.getElementById("message");
 const nowBtn = document.getElementById("now-btn");
 const upcomingBtn = document.getElementById("upcoming-btn");
+const mylistBtn = document.getElementById("mylist-btn");
 const searchInput = document.getElementById("search");
 const genreFilter = document.getElementById("genre-filter");
 const sortSelect = document.getElementById("sort-select");
@@ -11,16 +12,21 @@ const modal = document.getElementById("modal");
 const closeBtn = document.getElementById("close-modal");
 const trailerBox = document.getElementById("trailer");
 const detailTitle = document.getElementById("detail-title");
+const detailCountdown = document.getElementById("detail-countdown");
 const detailMeta = document.getElementById("detail-meta");
 const detailImdb = document.getElementById("detail-imdb");
 const detailOverview = document.getElementById("detail-overview");
 const detailCast = document.getElementById("detail-cast");
+const detailMessage = document.getElementById("detail-message");
+const detailWatchlistBtn = document.getElementById("detail-watchlist");
 let currentType = "now_playing";
+let currentView = "browse";
 let currentPage = 1;
 let totalPages = 1;
 let allMovies = [];
 let genres = [];
 let searchTimer = null;
+let currentDetailMovie = null;
 function tmdbFetch(path) {
   return fetch("https://api.themoviedb.org/3" + path, {
     headers: {
@@ -28,11 +34,51 @@ function tmdbFetch(path) {
       accept: "application/json"
     }
   }).then(function(response) {
-    if (!response.ok) {
-      throw new Error("TMDB request failed with status " + response.status);
-    }
     return response.json();
   });
+}
+function getWatchlist() {
+  return JSON.parse(localStorage.getItem("reeltimeWatchlist") || "[]");
+}
+function saveWatchlist(list) {
+  localStorage.setItem("reeltimeWatchlist", JSON.stringify(list));
+  mylistBtn.textContent = "My List (" + list.length + ")";
+}
+function isSaved(id) {
+  return getWatchlist().some(function(movie) {
+    return movie.id === id;
+  });
+}
+function toggleWatchlist(movie) {
+  let list = getWatchlist();
+  if (isSaved(movie.id)) {
+    list = list.filter(function(item) {
+      return item.id !== movie.id;
+    });
+  } else {
+    list.push(movie);
+  }
+  saveWatchlist(list);
+  return list;
+}
+function getCountdown(dateString) {
+  if (!dateString) {
+    return "";
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const release = new Date(dateString);
+  const days = Math.ceil((release - today) / 86400000);
+  if (days > 1) {
+    return "Opens in " + days + " days";
+  }
+  if (days === 1) {
+    return "Opens tomorrow";
+  }
+  if (days === 0) {
+    return "Opens today";
+  }
+  return "In theaters now";
 }
 async function getMovies(type, page) {
   return tmdbFetch("/movie/" + type + "?language=en-US&page=" + page + "&region=US");
@@ -65,12 +111,25 @@ function showMovies(movies) {
   movies.forEach(function(movie) {
     const card = document.createElement("div");
     card.className = "movie-card";
-    card.tabIndex = 0;
+    card.setAttribute("tabindex", "0");
     card.setAttribute("role", "button");
     const poster = movie.poster_path ? "https://image.tmdb.org/t/p/w342" + movie.poster_path : "";
     const img = poster ? '<img src="' + poster + '" alt="' + movie.title + '">' : "";
     const year = movie.release_date ? movie.release_date.slice(0, 4) : "";
-    card.innerHTML = img + "<h3>" + movie.title + "</h3><p>" + movie.release_date + "</p><p>TMDB: " + movie.vote_average + "</p><p class='imdb-text'>IMDb: loading...</p>";
+    const countdown = currentType === "upcoming" ? "<p>" + getCountdown(movie.release_date) + "</p>" : "";
+    card.innerHTML = img + "<h3>" + movie.title + "</h3><p>" + movie.release_date + "</p>" + countdown + "<p>TMDB: " + movie.vote_average + "</p><p class='imdb-text'>IMDb: loading...</p>";
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "save-btn";
+    saveBtn.textContent = isSaved(movie.id) ? "Saved" : "+ Want to See";
+    saveBtn.addEventListener("click", function(event) {
+      event.stopPropagation();
+      toggleWatchlist(movie);
+      saveBtn.textContent = isSaved(movie.id) ? "Saved" : "+ Want to See";
+      if (currentView === "mylist") {
+        showMyList();
+      }
+    });
+    card.appendChild(saveBtn);
     card.addEventListener("click", function() {
       showDetail(movie);
     });
@@ -96,7 +155,7 @@ function applyFilters() {
   const genreId = genreFilter.value;
   if (genreId) {
     list = list.filter(function(movie) {
-      return movie.genre_ids.includes(Number(genreId));
+      return movie.genre_ids && movie.genre_ids.includes(Number(genreId));
     });
   }
   const sort = sortSelect.value;
@@ -122,12 +181,17 @@ function applyFilters() {
   }
   showMovies(list);
   if (list.length === 0) {
-    message.textContent = "No movies found.";
+    if (currentView === "mylist") {
+      message.textContent = "You have not saved anything yet.";
+    } else {
+      message.textContent = "No movies found.";
+    }
   } else {
     message.textContent = "";
   }
 }
 async function loadMovies(clearList) {
+  currentView = "browse";
   message.textContent = "Loading...";
   loadMoreBtn.style.display = "none";
   try {
@@ -146,7 +210,15 @@ async function loadMovies(clearList) {
     message.textContent = "Could not load movies. Check your key and try again.";
   }
 }
+function showMyList() {
+  currentView = "mylist";
+  pageTitle.textContent = "My List";
+  allMovies = getWatchlist();
+  loadMoreBtn.style.display = "none";
+  applyFilters();
+}
 async function searchMovies(query) {
+  currentView = "browse";
   message.textContent = "Loading...";
   loadMoreBtn.style.display = "none";
   try {
@@ -159,34 +231,34 @@ async function searchMovies(query) {
   }
 }
 async function showDetail(movie) {
+  currentDetailMovie = movie;
   modal.classList.remove("hidden");
+  detailMessage.textContent = "Loading details...";
   detailTitle.textContent = movie.title;
-  trailerBox.textContent = "Loading movie details...";
+  detailCountdown.textContent = getCountdown(movie.release_date);
   detailMeta.textContent = "";
   detailImdb.textContent = "";
   detailOverview.textContent = "";
   detailCast.textContent = "";
+  trailerBox.textContent = "Loading trailer...";
+  detailWatchlistBtn.textContent = isSaved(movie.id) ? "Saved" : "+ Want to See";
   try {
-    const [details, credits, videos] = await Promise.all([
-      tmdbFetch("/movie/" + movie.id + "?language=en-US"),
-      tmdbFetch("/movie/" + movie.id + "/credits?language=en-US"),
-      tmdbFetch("/movie/" + movie.id + "/videos?language=en-US")
-    ]);
+    const details = await tmdbFetch("/movie/" + movie.id + "?language=en-US");
+    const credits = await tmdbFetch("/movie/" + movie.id + "/credits?language=en-US");
+    const videos = await tmdbFetch("/movie/" + movie.id + "/videos?language=en-US");
+    detailMessage.textContent = "";
     const trailer = videos.results.find(function(video) {
       return video.site === "YouTube" && video.type === "Trailer";
     }) || videos.results.find(function(video) {
       return video.site === "YouTube" && video.type === "Teaser";
     });
     if (trailer) {
-      const iframe = document.createElement("iframe");
-      iframe.src = "https://www.youtube.com/embed/" + encodeURIComponent(trailer.key);
-      iframe.title = "Trailer for " + details.title;
-      iframe.allowFullscreen = true;
-      trailerBox.replaceChildren(iframe);
+      trailerBox.innerHTML = '<iframe src="https://www.youtube.com/embed/' + trailer.key + '" frameborder="0" allowfullscreen></iframe>';
     } else {
       trailerBox.textContent = "Trailer not released yet.";
     }
     detailTitle.textContent = details.title;
+    detailCountdown.textContent = getCountdown(details.release_date);
     const genreNames = details.genres.map(function(g) {
       return g.name;
     }).join(", ");
@@ -211,7 +283,8 @@ async function showDetail(movie) {
       detailImdb.textContent = "IMDb: Not rated yet";
     }
   } catch (error) {
-    trailerBox.textContent = "Could not load movie details. Please try again.";
+    detailMessage.textContent = "Could not load details. Close and try again.";
+    trailerBox.textContent = "";
   }
 }
 function closeModal() {
@@ -232,12 +305,19 @@ upcomingBtn.addEventListener("click", function() {
   searchInput.value = "";
   loadMovies(true);
 });
+mylistBtn.addEventListener("click", showMyList);
 loadMoreBtn.addEventListener("click", function() {
   currentPage = currentPage + 1;
   loadMovies(false);
 });
 genreFilter.addEventListener("change", applyFilters);
 sortSelect.addEventListener("change", applyFilters);
+detailWatchlistBtn.addEventListener("click", function() {
+  if (currentDetailMovie) {
+    toggleWatchlist(currentDetailMovie);
+    detailWatchlistBtn.textContent = isSaved(currentDetailMovie.id) ? "Saved" : "+ Want to See";
+  }
+});
 searchInput.addEventListener("input", function() {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(function() {
@@ -260,5 +340,6 @@ document.addEventListener("keydown", function(event) {
     closeModal();
   }
 });
+saveWatchlist(getWatchlist());
 loadGenres();
 loadMovies(true);

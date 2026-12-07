@@ -3,15 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="image" content="images/logo.png">
 <title>ReelTime</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="images/icon.png">
+
 </head>
 <body>
 <header>
+<img class="logo" src="images/icon.png" alt="ReelTime logo">
 <h1>ReelTime</h1>
 <nav>
 <button id="now-btn">Now Playing</button>
 <button id="upcoming-btn">Upcoming</button>
+<button id="mylist-btn">My List (0)</button>
 </nav>
 </header>
 <main>
@@ -33,18 +38,22 @@
 <button id="load-more">Load More</button>
 </main>
 <div id="modal" class="hidden">
-<div id="modal-box">
+<div id="modal-box" role="dialog" aria-modal="true">
 <button id="close-modal">Close</button>
+<p id="detail-message"></p>
 <div id="trailer"></div>
 <h2 id="detail-title"></h2>
+<p id="detail-countdown"></p>
 <p id="detail-meta"></p>
 <p id="detail-imdb"></p>
 <p id="detail-overview"></p>
 <p id="detail-cast"></p>
+<button id="detail-watchlist">+ Want to See</button>
 </div>
 </div>
 <footer>
 <p>This product uses the TMDB API but is not endorsed or certified by TMDB</p>
+<p>&copy; 2026 ReelTime. All rights reserved.</p>
 </footer>
 <script src="config.js"></script>
 <script src="app.js"></script>
