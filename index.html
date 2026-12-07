@@ -16,10 +16,33 @@
 </header>
 <main>
 <h2 id="page-title">Now Playing</h2>
+<input id="search" type="text" placeholder="Search movies...">
+<div class="filters">
+<select id="genre-filter">
+<option value="">All Genres</option>
+</select>
+<select id="sort-select">
+<option value="date-new">Newest First</option>
+<option value="date-old">Oldest First</option>
+<option value="rating">Highest TMDB Rating</option>
+<option value="title">Title A-Z</option>
+</select>
+</div>
 <p id="message"></p>
 <div id="movie-grid"></div>
 <button id="load-more">Load More</button>
 </main>
+<div id="modal" class="hidden">
+<div id="modal-box">
+<button id="close-modal">Close</button>
+<div id="trailer"></div>
+<h2 id="detail-title"></h2>
+<p id="detail-meta"></p>
+<p id="detail-imdb"></p>
+<p id="detail-overview"></p>
+<p id="detail-cast"></p>
+</div>
+</div>
 <footer>
 <p>This product uses the TMDB API but is not endorsed or certified by TMDB</p>
 </footer>
